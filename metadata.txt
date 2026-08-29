@@ -1,0 +1,17 @@
+[general]
+name=SAR GPT Analyzer
+qgisMinimumVersion=3.34
+description=Preprocess SAR raster imagery and generate AI-assisted interpretations with OpenAI models.
+about=QGIS plugin for preprocessing SAR raster imagery and generating AI-assisted interpretations with OpenAI GPT-5.6. The plugin validates SAR data, converts amplitude/intensity to dB, performs GIS operations, generates previews, and optionally sends them to OpenAI for preliminary interpretation. All AI results are marked as hypotheses requiring expert verification.
+version=0.1.0
+author=YOUR_NAME_HERE
+email=YOUR_EMAIL_HERE
+repository=https://github.com/YOUR_USERNAME/radar-qgis-plugin
+tracker=https://github.com/YOUR_USERNAME/radar-qgis-plugin/issues
+homepage=https://github.com/YOUR_USERNAME/radar-qgis-plugin
+category=Raster
+icon=icon.png
+hasProcessingProvider=True
+experimental=True
+deprecated=False
+tags=SAR,radar,remote sensing,AI,GPT,preprocessing,raster,OpenAI

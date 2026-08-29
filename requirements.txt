@@ -1,0 +1,22 @@
+# Requirements for SAR GPT Analyzer QGIS Plugin
+# These packages are typically included with QGIS and do not need separate installation
+
+# Core dependencies (included with QGIS)
+# numpy>=1.20.0
+# GDAL>=3.0.0
+# PyQt5>=5.15.0  # or PyQt6
+
+# Optional dependencies for AI integration (v0.2.0+)
+# openai>=1.0.0  # OpenAI Python SDK
+# Pillow>=9.0.0  # Image processing for preview generation
+
+# Development dependencies
+# pytest>=7.0.0
+# pytest-cov>=4.0.0
+# pytest-qt>=4.2.0
+# black>=23.0.0
+# flake8>=6.0.0
+# mypy>=1.0.0
+
+# Note: When using QGIS Python environment, most packages are pre-installed.
+# For development outside QGIS, install QGIS development packages for your platform.
