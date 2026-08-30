@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Block-wise dB conversion with GeoTIFF export (`core/db_export.py`), preserving
+  georeference, CRS and NoData, written with LZW compression and tiling
+- Background conversion via `QgsTask` with progress reporting and cancellation
+- Automatic grayscale styling of the result using a 2–98% cumulative cut
+- Result layer is added to the map canvas when requested
+- Unit tests for conversion and export that run without a QGIS installation
+
+### Changed
+- `SarProcessor.convert_to_db` delegates to the QGIS-independent conversion core
+- Band selector is limited to the number of bands of the validated raster
+
 ### Planned for v0.2.0
 - OpenAI GPT-5.6 integration
 - Secure API key management

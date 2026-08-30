@@ -19,6 +19,8 @@ from qgis.core import (
 
 from ..core.raster_validator import RasterValidator
 from ..core.sar_processor import SarProcessor, SarDataType
+from ..core.db_task import ConvertToDbTask
+from ..core.styling import apply_db_style
 from ..core.exceptions import RasterValidationError
 
 
@@ -37,6 +39,7 @@ class SarGptAnalyzerDialog(QDialog):
         self.validator = RasterValidator()
         self.processor = SarProcessor()
         self.current_metadata = None
+        self.current_task = None
         
         self.setWindowTitle('SAR GPT Analyzer')
         self.setMinimumSize(800, 600)
@@ -291,6 +294,9 @@ class SarGptAnalyzerDialog(QDialog):
             self.metadata_text.setPlainText(metadata_text)
             self.log('Validation successful', Qgis.Success)
             
+            # Restrict band selection to available bands
+            self.band_spin.setMaximum(self.current_metadata['band_count'])
+            
             # Enable process button
             self.btn_process.setEnabled(True)
             
@@ -317,10 +323,26 @@ class SarGptAnalyzerDialog(QDialog):
             self.btn_process.setEnabled(False)
             QMessageBox.critical(self, 'Validation Error', str(e))
     
+    def get_selected_data_type(self) -> SarDataType:
+        """Get the data type selected in the preprocessing tab
+        
+        Returns:
+            Selected SAR data type
+        """
+        return [
+            SarDataType.AMPLITUDE,
+            SarDataType.INTENSITY,
+            SarDataType.DB
+        ][self.datatype_combo.currentIndex()]
+    
     def process_raster(self):
         """Process raster (convert to dB and export)"""
         if not self.current_metadata:
             QMessageBox.warning(self, 'Error', 'Please validate raster first')
+            return
+        
+        if self.current_task is not None:
+            QMessageBox.warning(self, 'Error', 'Processing is already running')
             return
         
         output_path = self.output_widget.filePath()
@@ -328,17 +350,101 @@ class SarGptAnalyzerDialog(QDialog):
             QMessageBox.warning(self, 'Error', 'Please specify output file')
             return
         
-        self.log('Processing started...')
+        if not os.path.splitext(output_path)[1]:
+            output_path += '.tif'
         
-        # TODO: Implement actual processing in a QgsTask
-        # For now, just show a message
-        QMessageBox.information(
-            self,
-            'Processing',
-            'Processing functionality will be implemented in the next step.\n\n'
-            'This will include:\n'
-            '- dB conversion\n'
-            '- GeoTIFF export\n'
-            '- Adding to map canvas\n'
-            '- Progress reporting'
+        output_dir = os.path.dirname(os.path.abspath(output_path))
+        if not os.path.isdir(output_dir):
+            QMessageBox.warning(self, 'Error', f'Output directory does not exist: {output_dir}')
+            return
+        
+        data_type = self.get_selected_data_type()
+        if data_type == SarDataType.DB:
+            QMessageBox.warning(
+                self,
+                'Error',
+                'Input data is already in dB, no conversion is needed. '
+                'Select Amplitude or Intensity to convert.'
+            )
+            return
+        
+        input_path = self.get_input_path()
+        band = self.band_spin.value()
+        
+        self.log(
+            f'Processing started: {data_type.value} band {band} of {input_path} '
+            f'-> {output_path}'
         )
+        
+        task = ConvertToDbTask(
+            f'SAR dB conversion: {os.path.basename(output_path)}',
+            input_path,
+            output_path,
+            data_type,
+            band=band,
+            min_threshold=self.threshold_spin.value()
+        )
+        task.progressChanged.connect(lambda progress: self.progress_bar.setValue(int(progress)))
+        task.taskCompleted.connect(lambda: self.on_task_finished(task, True))
+        task.taskTerminated.connect(lambda: self.on_task_finished(task, False))
+        
+        self.current_task = task
+        self.set_processing_state(True)
+        QgsApplication.taskManager().addTask(task)
+    
+    def set_processing_state(self, running: bool):
+        """Enable or disable controls while processing
+        
+        Args:
+            running: Whether a conversion is running
+        """
+        self.progress_bar.setVisible(running)
+        self.progress_bar.setValue(0)
+        self.btn_process.setEnabled(not running)
+        self.btn_validate.setEnabled(not running)
+    
+    def on_task_finished(self, task: ConvertToDbTask, success: bool):
+        """Handle conversion task completion
+        
+        Args:
+            task: Finished task
+            success: Whether the conversion produced an output
+        """
+        self.current_task = None
+        self.set_processing_state(False)
+        
+        if not success:
+            if task.exception is not None:
+                self.log(f'Processing failed: {task.exception}', Qgis.Critical)
+                QMessageBox.critical(self, 'Processing Error', str(task.exception))
+            else:
+                self.log('Processing canceled', Qgis.Warning)
+            return
+        
+        info = task.result_info or {}
+        self.log(
+            f'Processing complete: {info.get("formula")}, '
+            f'output range [{info.get("output_min"):.2f}, {info.get("output_max"):.2f}] dB, '
+            f'valid pixels: {info.get("valid_pixels")}',
+            Qgis.Success
+        )
+        
+        if self.add_to_canvas_check.isChecked():
+            self.add_result_layer(task.output_path)
+    
+    def add_result_layer(self, output_path: str):
+        """Add the converted raster to the map canvas
+        
+        Args:
+            output_path: Path of the created GeoTIFF
+        """
+        layer_name = os.path.splitext(os.path.basename(output_path))[0]
+        layer = QgsRasterLayer(output_path, layer_name)
+        
+        if not layer.isValid():
+            self.log(f'Cannot load result layer: {output_path}', Qgis.Critical)
+            return
+        
+        apply_db_style(layer)
+        QgsProject.instance().addMapLayer(layer)
+        self.log(f'Added layer to map: {layer_name}', Qgis.Success)
