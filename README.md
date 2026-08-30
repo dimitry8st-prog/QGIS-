@@ -1,336 +1,337 @@
 # SAR GPT Analyzer
 
-QGIS plugin for preprocessing SAR (Synthetic Aperture Radar) raster imagery and generating AI-assisted interpretations with OpenAI GPT-5.6.
+Плагин QGIS для предобработки растровых снимков SAR (радиолокация с синтезированной апертурой) и предварительной ИИ-интерпретации с помощью OpenAI GPT-5.6.
 
-## ⚠️ Important Disclaimers
+## ⚠️ Важные оговорки
 
-1. **AI Analysis is Preliminary**: GPT-5.6 provides preliminary interpretations based on visual analysis of preview images. All AI results are hypotheses that **require verification by a qualified specialist**.
+1. **Анализ ИИ — предварительный.** GPT-5.6 даёт предварительные интерпретации по визуальному разбору превью. Все результаты ИИ — гипотезы, которые **нужно проверять у квалифицированного специалиста**.
 
-2. **GIS Processing is Authoritative**: All mathematical GIS operations (coordinate transformations, area calculations, radiometric conversions) are performed by QGIS/GDAL, not by AI.
+2. **Расчёты ГИС — источник истины.** Все математические ГИС-операции (преобразования координат, площади, радиометрические пересчёты) выполняет QGIS/GDAL, а не ИИ.
 
-3. **User Confirmation Required**: The plugin will never send data to OpenAI without explicit user confirmation. You will see exactly what data is being transmitted before any API call.
+3. **Нужно подтверждение пользователя.** Плагин не отправит данные в OpenAI без явного согласия. Перед вызовом API вы увидите, что именно передаётся.
 
-4. **OpenAI API Costs**: Using OpenAI API may incur costs. Users must obtain and configure their own API key. The plugin authors are not responsible for any API usage charges.
+4. **Стоимость OpenAI API.** Использование API может быть платным. Ключ нужно получить и настроить самостоятельно. Авторы плагина не отвечают за расходы на API.
 
-5. **No Automatic Detection**: The AI does not perform automatic object detection or classification. It provides observations and suggests areas for further GIS analysis.
+5. **Нет автоматического детекта.** ИИ не выполняет автоматическое обнаружение или классификацию объектов. Он даёт наблюдения и предлагает, куда смотреть дальше в ГИС.
 
-## Features
+## Возможности
 
-### Core GIS Processing (v0.1.0)
+### Базовая ГИС-обработка (v0.1.0)
 
-- ✅ **SAR Raster Validation**
-  - Format verification (GeoTIFF, VRT, IMG, etc.)
-  - Georeference and CRS validation
-  - Data type detection (amplitude, intensity, dB)
-  - NoData handling
-  - Statistical analysis
+- ✅ **Проверка растра SAR**
+  - Проверка формата (GeoTIFF, VRT, IMG и др.)
+  - Проверка геопривязки и системы координат (CRS)
+  - Определение типа данных (амплитуда, интенсивность, дБ)
+  - Обработка NoData
+  - Статистический анализ
 
-- ✅ **Amplitude/Intensity to dB Conversion**
-  - Correct formula selection (20*log10 for amplitude, 10*log10 for intensity)
-  - Protection against double conversion
-  - Zero and negative value handling
-  - Configurable minimum threshold
-  - Detailed conversion reporting
+- ✅ **Перевод амплитуды/интенсивности в дБ**
+  - Выбор формулы (`20*log10` для амплитуды, `10*log10` для интенсивности)
+  - Защита от повторного перевода
+  - Обработка нулей и отрицательных значений
+  - Настраиваемый минимальный порог
+  - Подробный отчёт о преобразовании
 
-- 🚧 **GIS Operations** (In Progress)
-  - Band selection
-  - Clipping by extent or polygon
-  - Reprojection
-  - Resampling
-  - Resolution adjustment
+- 🚧 **ГИС-операции** (в работе)
+  - Выбор канала
+  - Обрезка по экстенту или полигону
+  - Перепроецирование
+  - Ресамплинг
+  - Изменение разрешения
 
-- 🚧 **Export and Visualization**
-  - GeoTIFF export with compression
-  - Automatic layer styling
-  - Preview generation (PNG/JPEG)
-  - Statistics calculation
-  - Metadata preservation
+- 🚧 **Экспорт и визуализация**
+  - Экспорт GeoTIFF со сжатием
+  - Автоматическое оформление слоя
+  - Генерация превью (PNG/JPEG)
+  - Расчёт статистики
+  - Сохранение метаданных
 
-### AI Integration (Planned)
+### Интеграция с ИИ (планируется)
 
-- 📋 **OpenAI GPT-5.6 Integration** (Coming Soon)
-  - Secure API key management via QGIS Authentication Manager
-  - Preview image analysis
-  - Structured interpretation responses
-  - Confidence scoring
-  - Limitation awareness
+- 📋 **Интеграция OpenAI GPT-5.6** (скоро)
+  - Безопасное хранение API-ключа через QGIS Authentication Manager
+  - Анализ превью
+  - Структурированные ответы-интерпретации
+  - Оценка уверенности
+  - Учёт ограничений модели
 
-- 📋 **Processing Algorithms** (Coming Soon)
-  - QGIS Processing Toolbox integration
-  - Batch processing support
-  - Model Designer compatibility
+- 📋 **Алгоритмы Processing** (скоро)
+  - Интеграция с QGIS Processing Toolbox
+  - Пакетная обработка
+  - Совместимость с Model Designer
 
-## Installation
+## Установка
 
-### Requirements
+### Требования
 
-- QGIS 3.34 or later
-- Python packages (included with QGIS):
+- QGIS 3.34 или новее
+- Пакеты Python (входят в состав QGIS):
   - PyQGIS
   - GDAL/OGR
   - NumPy
   - PyQt5/PyQt6
 
-### From ZIP
+### Из ZIP
 
-1. Download the latest release ZIP from [Releases](https://github.com/YOUR_USERNAME/radar-qgis-plugin/releases)
-2. Open QGIS
-3. Go to `Plugins` → `Manage and Install Plugins` → `Install from ZIP`
-4. Select the downloaded ZIP file
-5. Enable the plugin
+1. Скачайте последний ZIP-релиз со страницы [Releases](https://github.com/dimitry8st-prog/QGIS-/releases)
+2. Откройте QGIS
+3. Перейдите в `Плагины` → `Управление модулями` → `Установить из ZIP`
+4. Выберите скачанный ZIP-файл
+5. Включите плагин
 
-### From Source (Development)
+### Из исходников (для разработки)
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/radar-qgis-plugin.git
-cd radar-qgis-plugin
-# Copy to QGIS plugins directory
+git clone https://github.com/dimitry8st-prog/QGIS-.git
+cd QGIS-
+# Скопируйте в каталог плагинов QGIS
 # Windows: %APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\
 # Linux: ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/
 # macOS: ~/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins/
 ```
 
-## Usage
+## Использование
 
-### Basic Workflow
+### Базовый сценарий
 
-1. **Load SAR Raster**
-   - Open the plugin: `Raster` → `SAR GPT Analyzer`
-   - Select a raster layer from QGIS or browse to a file
-   - Choose the band to process
-   - Click `Validate Raster`
+1. **Загрузить растр SAR**
+   - Откройте плагин: `Растр` → `SAR GPT Analyzer`
+   - Выберите растровый слой в QGIS или укажите файл
+   - Выберите канал для обработки
+   - Нажмите `Validate Raster`
 
-2. **Configure Preprocessing**
-   - Select data type: `Amplitude`, `Intensity`, or `Already in dB`
-   - Adjust minimum threshold if needed (default: 1e-10)
-   - Specify output file path
-   - Choose whether to add result to map canvas
+2. **Настроить предобработку**
+   - Выберите тип данных: `Amplitude`, `Intensity` или `Already in dB`
+   - При необходимости измените минимальный порог (по умолчанию: 1e-10)
+   - Укажите путь к выходному файлу
+   - Решите, добавлять ли результат на карту
 
-3. **Process**
-   - Click `Process` to convert to dB and export
-   - Monitor progress in the log tab
-   - Review conversion statistics
+3. **Обработать**
+   - Нажмите `Process`, чтобы перевести в дБ и экспортировать
+   - Следите за ходом на вкладке лога
+   - Просмотрите статистику преобразования
 
-4. **AI Analysis** (Coming in v0.2.0)
-   - Review preview and metadata
-   - Confirm data transmission to OpenAI
-   - Enter optional question or context
-   - Receive preliminary interpretation
-   - Export report
+4. **Анализ ИИ** (появится в v0.2.0)
+   - Просмотрите превью и метаданные
+   - Подтвердите отправку данных в OpenAI
+   - При желании введите вопрос или контекст
+   - Получите предварительную интерпретацию
+   - Экспортируйте отчёт
 
-### Data Type Selection
+### Выбор типа данных
 
-**Critical**: Choose the correct input data type:
+**Важно:** укажите правильный тип входных данных.
 
-- **Amplitude**: Linear amplitude values (typical range: 0-10,000)
-  - Formula: `dB = 20 × log₁₀(amplitude)`
-  
-- **Intensity**: Power/intensity values (typical range: 0-100,000,000)
-  - Formula: `dB = 10 × log₁₀(intensity)`
-  
-- **Already in dB**: Data is already in decibel scale (typical range: -60 to +20)
-  - No conversion will be applied
+- **Amplitude** — линейные амплитудные значения (типичный диапазон: 0–10 000)
+  - Формула: `dB = 20 × log₁₀(amplitude)`
 
-The plugin will suggest a data type based on value range, but **user confirmation is required**.
+- **Intensity** — мощность/интенсивность (типичный диапазон: 0–100 000 000)
+  - Формула: `dB = 10 × log₁₀(intensity)`
 
-## Supported Formats
+- **Already in dB** — данные уже в децибелах (типичный диапазон: −60…+20)
+  - Преобразование не применяется
 
-### Tested Formats
+Плагин предложит тип данных по диапазону значений, но **подтверждение пользователя обязательно**.
+
+## Поддерживаемые форматы
+
+### Проверенные форматы
 
 - GeoTIFF (`.tif`, `.tiff`)
 - ERDAS Imagine (`.img`)
 - VRT (`.vrt`)
 
-### Experimental Support
+### Экспериментальная поддержка
 
-- HDF5 (`.h5`, `.hdf5`) - requires subdataset specification
-- NetCDF (`.nc`) - requires subdataset specification
+- HDF5 (`.h5`, `.hdf5`) — нужно указать поднабор данных
+- NetCDF (`.nc`) — нужно указать поднабор данных
 
-**Note**: For complex multi-subdataset formats (HDF5, NetCDF), manual subdataset selection may be required.
+**Примечание:** для сложных форматов с несколькими поднаборами (HDF5, NetCDF) может потребоваться ручной выбор.
 
-## OpenAI API Configuration
+## Настройка OpenAI API
 
-### Obtaining API Key
+### Получение ключа API
 
-1. Create an account at [OpenAI Platform](https://platform.openai.com/)
-2. Navigate to API Keys section
-3. Generate a new API key
-4. **Keep this key secure** - treat it like a password
+1. Создайте аккаунт на [OpenAI Platform](https://platform.openai.com/)
+2. Перейдите в раздел API Keys
+3. Сгенерируйте новый ключ
+4. **Храните ключ в секрете** — как пароль
 
-### Configuration (Coming in v0.2.0)
+### Конфигурация (появится в v0.2.0)
 
-The plugin will support API key configuration via:
+Ключ API можно будет задать так:
 
-1. **QGIS Authentication Manager** (Recommended)
-   - Settings → Options → Authentication
-   - Create new authentication configuration
-   - Plugin will use this configuration
+1. **QGIS Authentication Manager** (рекомендуется)
+   - Настройки → Параметры → Аутентификация
+   - Создайте новую конфигурацию аутентификации
+   - Плагин будет использовать её
 
-2. **Environment Variable** (Alternative)
+2. **Переменная окружения** (альтернатива)
    ```bash
    export OPENAI_API_KEY="your-key-here"
    ```
 
-**Security Warning**: Never commit API keys to version control or share them publicly.
+**Предупреждение по безопасности:** никогда не коммитьте ключи API в систему контроля версий и не публикуйте их.
 
-## Architecture
+## Архитектура
 
-### Module Structure
+### Структура модулей
 
 ```
 sar_gpt_analyzer/
-├── core/              # Core GIS processing
-│   ├── raster_validator.py    # Input validation
-│   ├── sar_processor.py        # dB conversion
-│   ├── statistics.py           # Statistical analysis
-│   ├── preview_generator.py    # Preview creation
-│   └── exceptions.py           # Custom exceptions
-├── gui/               # User interface
-│   ├── main_dialog.py          # Main window
-│   └── settings_dialog.py      # Settings
-├── processing/        # QGIS Processing algorithms
-│   ├── provider.py             # Processing provider
-│   └── *_algorithm.py          # Individual algorithms
-├── api/               # External API integration
-│   ├── openai_client.py        # OpenAI API wrapper
-│   ├── prompt_builder.py       # Prompt construction
-│   └── response_parser.py      # Response parsing
-└── tests/             # Unit and integration tests
+├── core/              # Ядро ГИС-обработки
+│   ├── raster_validator.py    # Проверка входных данных
+│   ├── sar_processor.py        # Перевод в дБ
+│   ├── statistics.py           # Статистический анализ
+│   ├── preview_generator.py    # Создание превью
+│   └── exceptions.py           # Пользовательские исключения
+├── gui/               # Интерфейс
+│   ├── main_dialog.py          # Главное окно
+│   └── settings_dialog.py      # Настройки
+├── processing/        # Алгоритмы QGIS Processing
+│   ├── provider.py             # Провайдер Processing
+│   └── *_algorithm.py          # Отдельные алгоритмы
+├── api/               # Внешние API
+│   ├── openai_client.py        # Обёртка OpenAI API
+│   ├── prompt_builder.py       # Сборка промптов
+│   └── response_parser.py      # Разбор ответов
+└── tests/             # Модульные и интеграционные тесты
 ```
 
-### Separation of Concerns
+### Разделение ответственности
 
-**QGIS/GDAL Responsibilities:**
-- Reading raster data
-- Validating georeferencing
-- Mathematical transformations (dB conversion, reprojection)
-- Area/distance calculations
-- Statistical analysis
-- Export operations
+**QGIS/GDAL отвечает за:**
+- чтение растра;
+- проверку геопривязки;
+- математические преобразования (перевод в дБ, перепроецирование);
+- расчёт площадей и расстояний;
+- статистический анализ;
+- экспорт.
 
-**GPT-5.6 Responsibilities:**
-- Visual description of preview images
-- Pattern observation
-- Hypothesis generation
-- Explanation of statistics in plain language
-- Suggesting further GIS analysis steps
+**GPT-5.6 отвечает за:**
+- визуальное описание превью;
+- наблюдение закономерностей;
+- формулировку гипотез;
+- объяснение статистики простым языком;
+- предложения по дальнейшему ГИС-анализу.
 
-**GPT-5.6 Does NOT:**
-- Replace GIS calculations
-- Perform radiometric calibration
-- Measure areas or distances
-- Detect objects with certainty
-- Make authoritative classifications
+**GPT-5.6 не:**
+- заменяет ГИС-расчёты;
+- выполняет радиометрическую калибровку;
+- измеряет площади и расстояния;
+- детектирует объекты с уверенностью;
+- даёт авторитетную классификацию.
 
-## Development
+## Разработка
 
-### Running Tests
+### Запуск тестов
 
 ```bash
-# Unit tests
+# Модульные тесты
 python -m pytest tests/
 
-# With coverage
+# С покрытием
 python -m pytest --cov=sar_gpt_analyzer tests/
 ```
 
-### Code Style
+### Стиль кода
 
-- Follow PEP 8
-- Use type hints where applicable
-- Document all public functions
-- Keep functions focused and testable
+- Следовать PEP 8
+- Использовать type hints, где уместно
+- Документировать все публичные функции
+- Держать функции узкими и тестируемыми
 
-### Building Release ZIP
+### Сборка ZIP-релиза
 
 ```bash
-# TODO: Add build script
+# TODO: добавить скрипт сборки
 ```
 
-## Roadmap
+## План развития
 
-### v0.1.0 (Current) - Core Validation ✅
-- [x] Plugin structure
-- [x] Raster validation
-- [x] dB conversion (amplitude/intensity)
-- [x] Basic GUI
-- [ ] GeoTIFF export
-- [ ] Preview generation
-- [ ] Basic documentation
+### v0.1.0 (текущая) — базовая проверка ✅
+- [x] Структура плагина
+- [x] Проверка растра
+- [x] Перевод в дБ (амплитуда/интенсивность)
+- [x] Базовый интерфейс
+- [ ] Экспорт GeoTIFF
+- [ ] Генерация превью
+- [ ] Базовая документация
 
-### v0.2.0 - AI Integration 📋
-- [ ] OpenAI API client
-- [ ] Secure API key management
-- [ ] Preview analysis
-- [ ] Structured responses
-- [ ] User confirmation workflow
-- [ ] Export reports
+### v0.2.0 — интеграция ИИ 📋
+- [ ] Клиент OpenAI API
+- [ ] Безопасное хранение API-ключа
+- [ ] Анализ превью
+- [ ] Структурированные ответы
+- [ ] Подтверждение отправки пользователем
+- [ ] Экспорт отчётов
 
-### v0.3.0 - Processing Algorithms 📋
+### v0.3.0 — алгоритмы Processing 📋
 - [ ] Processing Provider
-- [ ] Validate algorithm
-- [ ] Convert to dB algorithm
-- [ ] Clip/Reproject algorithm
-- [ ] GPT Analysis algorithm
-- [ ] Batch processing
+- [ ] Алгоритм проверки
+- [ ] Алгоритм перевода в дБ
+- [ ] Алгоритм обрезки/перепроецирования
+- [ ] Алгоритм анализа GPT
+- [ ] Пакетная обработка
 
-### v1.0.0 - Production Release 📋
-- [ ] Complete test coverage
-- [ ] User documentation
-- [ ] Example workflows
-- [ ] Performance optimization
-- [ ] Multi-language support
-- [ ] Official QGIS plugin repository submission
+### v1.0.0 — продакшен-релиз 📋
+- [ ] Полное покрытие тестами
+- [ ] Пользовательская документация
+- [ ] Примеры рабочих сценариев
+- [ ] Оптимизация производительности
+- [ ] Многоязычность
+- [ ] Публикация в официальном репозитории плагинов QGIS
 
-### Future Enhancements 💡
-- Speckle filtering
-- Polarimetric decomposition
-- Change detection (multi-temporal)
-- Custom AI model integration
-- SNAP/ISCE integration
+### Дальнейшие улучшения 💡
+- Фильтрация спекла
+- Поляриметрическое разложение
+- Детекция изменений (мультитемпоральная)
+- Подключение собственных моделей ИИ
+- Интеграция SNAP/ISCE
 
-## Contributing
+## Участие в разработке
 
-Contributions are welcome! Please:
+Вклады приветствуются. Порядок такой:
 
-1. Fork the repository
-2. Create a feature branch
-3. Add tests for new functionality
-4. Ensure all tests pass
-5. Submit a pull request
+1. Сделайте форк репозитория
+2. Создайте ветку для задачи
+3. Добавьте тесты для новой функциональности
+4. Убедитесь, что все тесты проходят
+5. Отправьте pull request
 
-## License
+## Лицензия
 
-[Specify License - e.g., GPL-3.0]
+[Указать лицензию, например GPL-3.0]
 
-## Citation
+## Цитирование
 
-If you use this plugin in your research, please cite:
+Если вы используете плагин в исследовании, пожалуйста, цитируйте:
 
 ```
-[Citation format to be determined]
+[Формат цитирования будет определён]
 ```
 
-## Support
+## Поддержка
 
-- **Issues**: [GitHub Issues](https://github.com/YOUR_USERNAME/radar-qgis-plugin/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/YOUR_USERNAME/radar-qgis-plugin/discussions)
-- **Documentation**: [Wiki](https://github.com/YOUR_USERNAME/radar-qgis-plugin/wiki)
+- **Ошибки**: [GitHub Issues](https://github.com/dimitry8st-prog/QGIS-/issues)
+- **Обсуждения**: [GitHub Discussions](https://github.com/dimitry8st-prog/QGIS-/discussions)
+- **Документация**: [Wiki](https://github.com/dimitry8st-prog/QGIS-/wiki)
 
-## Acknowledgments
+## Благодарности
 
-- QGIS Development Team
-- GDAL/OGR Contributors
-- OpenAI for GPT API
-- SAR processing community
+- Команда разработки QGIS
+- Участники GDAL/OGR
+- OpenAI за GPT API
+- Сообщество обработки SAR
 
-## Disclaimer
+## Отказ от ответственности
 
-This plugin is provided "as is" without warranty of any kind. Users are responsible for:
-- Validating all results
-- Understanding SAR data characteristics
-- Verifying AI-generated interpretations
-- Complying with data usage licenses
-- Managing OpenAI API costs
+Плагин предоставляется «как есть», без каких-либо гарантий. Пользователь отвечает за:
 
-**For operational or critical applications, always verify results with domain experts and authoritative GIS analysis.**
+- проверку всех результатов;
+- понимание особенностей данных SAR;
+- верификацию интерпретаций, сгенерированных ИИ;
+- соблюдение лицензий на данные;
+- контроль расходов на OpenAI API.
+
+**Для операционных и критически важных задач всегда сверяйте результаты с экспертами предметной области и авторитетным ГИС-анализом.**

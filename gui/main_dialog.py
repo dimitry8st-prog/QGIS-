@@ -14,12 +14,60 @@ from qgis.PyQt.QtCore import Qt
 from qgis.gui import QgsMapLayerComboBox, QgsFileWidget
 from qgis.core import (
     QgsProject, QgsRasterLayer, QgsMapLayerProxyModel,
-    QgsMessageLog, Qgis, QgsTask, QgsApplication
+    QgsMessageLog, Qgis, QgsTask, QgsApplication,
+    QgsSingleBandGrayRenderer, QgsContrastEnhancement
 )
 
 from ..core.raster_validator import RasterValidator
 from ..core.sar_processor import SarProcessor, SarDataType
-from ..core.exceptions import RasterValidationError
+from ..core.exceptions import ConversionError, ExportError, RasterValidationError
+
+
+class SarConvertTask(QgsTask):
+    """Background task: convert SAR raster to dB GeoTIFF."""
+
+    def __init__(
+        self,
+        processor: SarProcessor,
+        input_path: str,
+        output_path: str,
+        data_type: SarDataType,
+        band: int,
+        nodata_value,
+        min_threshold: float
+    ):
+        super().__init__('SAR GPT Analyzer: convert to dB', QgsTask.CanCancel)
+        self.processor = processor
+        self.input_path = input_path
+        self.output_path = output_path
+        self.data_type = data_type
+        self.band = band
+        self.nodata_value = nodata_value
+        self.min_threshold = min_threshold
+        self.info = None
+        self.error = None
+
+    def run(self):
+        try:
+            def on_progress(percent, message):
+                self.setProgress(percent)
+                if self.isCanceled():
+                    return False
+                return True
+
+            self.info = self.processor.process_to_geotiff(
+                input_path=self.input_path,
+                output_path=self.output_path,
+                data_type=self.data_type,
+                band=self.band,
+                nodata_value=self.nodata_value,
+                min_threshold=self.min_threshold,
+                progress=on_progress
+            )
+            return True
+        except Exception as exc:
+            self.error = exc
+            return False
 
 
 class SarGptAnalyzerDialog(QDialog):
@@ -37,6 +85,8 @@ class SarGptAnalyzerDialog(QDialog):
         self.validator = RasterValidator()
         self.processor = SarProcessor()
         self.current_metadata = None
+        self._task = None
+        self._task_handled = False
         
         self.setWindowTitle('SAR GPT Analyzer')
         self.setMinimumSize(800, 600)
@@ -265,7 +315,8 @@ class SarGptAnalyzerDialog(QDialog):
         # Check layer combo
         layer = self.layer_combo.currentLayer()
         if layer:
-            return layer.source()
+            source = layer.source()
+            return source.split('|')[0]
         
         return ''
     
@@ -294,6 +345,10 @@ class SarGptAnalyzerDialog(QDialog):
             # Enable process button
             self.btn_process.setEnabled(True)
             
+            if not self.output_widget.filePath():
+                base, _ext = os.path.splitext(input_path)
+                self.output_widget.setFilePath(base + '_db.tif')
+            
             # Suggest data type
             detected_type = self.processor.detect_data_type(
                 self.current_metadata['valid_min'],
@@ -317,10 +372,23 @@ class SarGptAnalyzerDialog(QDialog):
             self.btn_process.setEnabled(False)
             QMessageBox.critical(self, 'Validation Error', str(e))
     
+    def _selected_data_type(self) -> SarDataType:
+        """Map combo box index to SarDataType"""
+        return [
+            SarDataType.AMPLITUDE,
+            SarDataType.INTENSITY,
+            SarDataType.DB
+        ][self.datatype_combo.currentIndex()]
+
     def process_raster(self):
         """Process raster (convert to dB and export)"""
         if not self.current_metadata:
             QMessageBox.warning(self, 'Error', 'Please validate raster first')
+            return
+        
+        input_path = self.get_input_path()
+        if not input_path:
+            QMessageBox.warning(self, 'Error', 'Please select a raster layer or file')
             return
         
         output_path = self.output_widget.filePath()
@@ -328,17 +396,121 @@ class SarGptAnalyzerDialog(QDialog):
             QMessageBox.warning(self, 'Error', 'Please specify output file')
             return
         
-        self.log('Processing started...')
+        if self._task is not None:
+            status = self._task.status()
+            if status in (QgsTask.Queued, QgsTask.OnHold, QgsTask.Running):
+                QMessageBox.warning(self, 'Busy', 'Processing is already running')
+                return
         
-        # TODO: Implement actual processing in a QgsTask
-        # For now, just show a message
-        QMessageBox.information(
-            self,
-            'Processing',
-            'Processing functionality will be implemented in the next step.\n\n'
-            'This will include:\n'
-            '- dB conversion\n'
-            '- GeoTIFF export\n'
-            '- Adding to map canvas\n'
-            '- Progress reporting'
+        data_type = self._selected_data_type()
+        band = self.band_spin.value()
+        nodata = self.current_metadata.get('nodata')
+        threshold = self.threshold_spin.value()
+        
+        self.tabs.setCurrentWidget(self.tab_log)
+        self.log(f'Processing started: {data_type.value} → {output_path}')
+        self.progress_bar.setVisible(True)
+        self.progress_bar.setValue(0)
+        self.btn_process.setEnabled(False)
+        self.btn_validate.setEnabled(False)
+        
+        self._task_handled = False
+        self._task = SarConvertTask(
+            processor=self.processor,
+            input_path=input_path,
+            output_path=output_path,
+            data_type=data_type,
+            band=band,
+            nodata_value=nodata,
+            min_threshold=threshold
         )
+        self._task.progressChanged.connect(self._on_task_progress)
+        self._task.taskCompleted.connect(self._on_task_completed)
+        self._task.taskTerminated.connect(self._on_task_terminated)
+        QgsApplication.taskManager().addTask(self._task)
+
+    def _on_task_progress(self, value=0):
+        self.progress_bar.setValue(int(value))
+
+    def _on_task_terminated(self):
+        if self._task_handled:
+            return
+        self._task_handled = True
+        self._reset_process_ui()
+        if self._task is not None and self._task.error is not None:
+            self._report_process_error(self._task.error)
+        else:
+            self.log('Processing cancelled', Qgis.Warning)
+
+    def _on_task_completed(self):
+        if self._task_handled:
+            return
+        self._task_handled = True
+        task = self._task
+        self._reset_process_ui()
+        if task is None:
+            return
+        if task.error is not None or task.info is None:
+            self._report_process_error(task.error or ConversionError('Processing failed'))
+            return
+        self._finish_success(task.info)
+
+    def _reset_process_ui(self):
+        self.progress_bar.setVisible(False)
+        self.progress_bar.setValue(0)
+        self.btn_process.setEnabled(True)
+        self.btn_validate.setEnabled(True)
+
+    def _report_process_error(self, error: Exception):
+        message = str(error)
+        self.log(f'Processing failed: {message}', Qgis.Critical)
+        QMessageBox.critical(self, 'Processing Error', message)
+
+    def _finish_success(self, info: dict):
+        output_path = info['output_path']
+        self.log(
+            f'Export complete: {output_path} | '
+            f'{info["formula"]} | '
+            f'range [{info["output_min"]:.2f}, {info["output_max"]:.2f}] dB | '
+            f'valid {info["valid_pixels"]}/{info["total_pixels"]}',
+            Qgis.Success
+        )
+        
+        if self.add_to_canvas_check.isChecked():
+            self._add_result_layer(output_path, info)
+        
+        summary = (
+            f'Output: {output_path}\n'
+            f'Formula: {info["formula"]}\n'
+            f'Range: [{info["output_min"]:.2f}, {info["output_max"]:.2f}] dB\n'
+            f'Mean: {info["output_mean"]:.2f} dB\n'
+            f'Valid pixels: {info["valid_pixels"]} / {info["total_pixels"]}'
+        )
+        QMessageBox.information(self, 'Processing complete', summary)
+
+    def _add_result_layer(self, output_path: str, info: dict):
+        name = os.path.splitext(os.path.basename(output_path))[0]
+        layer = QgsRasterLayer(output_path, name)
+        if not layer.isValid():
+            self.log(f'Could not load result as a map layer: {output_path}', Qgis.Warning)
+            return
+        
+        try:
+            renderer = QgsSingleBandGrayRenderer(layer.dataProvider(), 1)
+            enhancement = QgsContrastEnhancement(layer.dataProvider().dataType(1))
+            enhancement.setContrastEnhancementAlgorithm(
+                QgsContrastEnhancement.StretchToMinimumMaximum
+            )
+            if info.get('output_min') is not None and info.get('output_max') is not None:
+                enhancement.setMinimumValue(info['output_min'])
+                enhancement.setMaximumValue(info['output_max'])
+            renderer.setContrastEnhancement(enhancement)
+            layer.setRenderer(renderer)
+        except Exception as exc:
+            self.log(f'Could not style result layer: {exc}', Qgis.Warning)
+        
+        QgsProject.instance().addMapLayer(layer)
+        if self.iface is not None:
+            self.iface.setActiveLayer(layer)
+        layer.triggerRepaint()
+        self.log(f'Added layer to map: {name}', Qgis.Success)

@@ -1,0 +1,117 @@
+{
+  "type": "FeatureCollection",
+  "name": "notes",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "title": "Вода",
+        "text": "Тёмная: гладкая поверхность отражает сигнал в сторону от антенны. Это не «пустой» растр — это слабый backscatter.",
+        "kind": "water"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.790800000000004,
+          44.7204
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "title": "Город / берег",
+        "text": "Светлее воды: здания и рельеф дают диффузное и двойное отражение. Крап — спекл, типичный для SAR.",
+        "kind": "land"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.8232,
+          44.7108
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "title": "Мол / пирс",
+        "text": "Линейная яркая конструкция: длинный металлический/каменный край работает как отражатель.",
+        "kind": "pier"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.8076,
+          44.706239999999994
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "title": "Судно A",
+        "text": "Яркая точка: металл даёт сильный обратный сигнал (уголковый отражатель).",
+        "kind": "ship"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.796800000000005,
+          44.715599999999995
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "title": "Судно B",
+        "text": "На амплитуде это тысячи единиц, в дБ — компактное пятно ~60 дБ.",
+        "kind": "ship"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.7998,
+          44.7048
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "title": "Судно C",
+        "text": "На фоне тёмной воды цель видна сразу: контраст вода/металл очень большой.",
+        "kind": "ship"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.7932,
+          44.6982
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "title": "Зачем дБ",
+        "text": "Амплитуда здесь от единиц до тысяч. dB = 20·log10(A) сжимает диапазон: вода ~20 дБ, суда ~60 дБ. Так смотрят РЛИ.",
+        "kind": "db"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          37.784800000000004,
+          44.727599999999995
+        ]
+      }
+    }
+  ]
+}

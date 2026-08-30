@@ -8,8 +8,7 @@ from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 from qgis.core import QgsApplication
 
-from .gui.main_dialog import SarGptAnalyzerDialog
-from .processing.provider import SarGptProcessingProvider
+# Dialog is imported in run() so a GUI import error cannot break classFactory().
 
 
 class SarGptAnalyzerPlugin:
@@ -122,6 +121,7 @@ class SarGptAnalyzerPlugin:
         )
         
         # Register Processing provider
+        from .processing.provider import SarGptProcessingProvider
         self.processing_provider = SarGptProcessingProvider()
         QgsApplication.processingRegistry().addProvider(self.processing_provider)
 
@@ -156,6 +156,8 @@ class SarGptAnalyzerPlugin:
 
     def run(self):
         """Run method that performs all the real work"""
+        from .gui.main_dialog import SarGptAnalyzerDialog
+        
         # Create the dialog with elements (after translation) and keep reference
         # Only create dialog if it doesn't exist or was closed
         if self.dialog is None or not self.dialog.isVisible():

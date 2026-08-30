@@ -41,6 +41,8 @@ Thumbs.db
 *.pyc
 
 # Testing
+tests/_fixtures/
+tests/_last_run.json
 .pytest_cache/
 .coverage
 htmlcov/

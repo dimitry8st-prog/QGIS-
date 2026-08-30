@@ -1,0 +1,12 @@
+<PAMDataset>
+  <PAMRasterBand band="1">
+    <Description>SAR amplitude (simulated)</Description>
+    <Metadata>
+      <MDI key="STATISTICS_MINIMUM">1</MDI>
+      <MDI key="STATISTICS_MAXIMUM">7026.326171875</MDI>
+      <MDI key="STATISTICS_MEAN">160.37965397124</MDI>
+      <MDI key="STATISTICS_STDDEV">222.62993544957</MDI>
+      <MDI key="STATISTICS_VALID_PERCENT">99.96</MDI>
+    </Metadata>
+  </PAMRasterBand>
+</PAMDataset>
