@@ -3,11 +3,11 @@
 SAR data processing module - dB conversion and preprocessing
 """
 import numpy as np
-from typing import Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 from enum import Enum
 from qgis.core import QgsMessageLog, Qgis
 
-from .exceptions import ConversionError
+from . import db_export
 
 
 class SarDataType(Enum):
@@ -100,95 +100,91 @@ class SarProcessor:
         """
         self.log(f'Converting {data_type.value} to dB (threshold: {min_threshold})')
         
-        if data_type == SarDataType.DB:
-            raise ConversionError('Data is already in dB. Cannot convert again.')
-        
-        if data_type not in [SarDataType.AMPLITUDE, SarDataType.INTENSITY]:
-            raise ConversionError(
-                f'Cannot convert {data_type.value} to dB. '
-                f'Only AMPLITUDE and INTENSITY are supported.'
-            )
-        
-        # Create output array
-        output = np.zeros_like(data, dtype=np.float32)
-        
-        # Create mask for valid data
-        if nodata_value is not None:
-            valid_mask = data != nodata_value
-        else:
-            valid_mask = np.isfinite(data)
-        
-        # Get valid data
-        valid_data = data[valid_mask]
-        
-        if len(valid_data) == 0:
-            raise ConversionError('No valid data to convert')
-        
-        # Count special values
-        zero_count = np.sum(valid_data == 0)
-        negative_count = np.sum(valid_data < 0)
-        positive_count = np.sum(valid_data > 0)
-        
-        # Apply threshold to handle zeros and very small values
-        valid_data_thresholded = np.where(
-            valid_data > min_threshold,
-            valid_data,
-            min_threshold
+        output, conversion_info = db_export.convert_array_to_db(
+            data,
+            data_type.value,
+            nodata_value=nodata_value,
+            min_threshold=min_threshold
         )
         
-        # Apply conversion formula
-        if data_type == SarDataType.AMPLITUDE:
-            # dB = 20 * log10(A)
-            converted = 20.0 * np.log10(valid_data_thresholded)
-            formula = '20 * log10(amplitude)'
-        else:  # INTENSITY
-            # dB = 10 * log10(I)
-            converted = 10.0 * np.log10(valid_data_thresholded)
-            formula = '10 * log10(intensity)'
+        self._log_conversion_info(conversion_info)
         
-        # Place converted values back
-        output[valid_mask] = converted
+        return output, conversion_info
+    
+    def convert_raster_to_db(
+        self,
+        input_path: str,
+        output_path: str,
+        data_type: SarDataType,
+        band: int = 1,
+        min_threshold: float = 1e-10,
+        progress_callback: Optional[Callable[[float], None]] = None,
+        is_canceled: Optional[Callable[[], bool]] = None
+    ) -> Dict[str, Any]:
+        """Convert a raster band to dB and export it as a GeoTIFF
         
-        # Preserve NoData
-        if nodata_value is not None:
-            output[~valid_mask] = nodata_value
-        else:
-            output[~valid_mask] = np.nan
-        
-        # Prepare conversion info
-        conversion_info = {
-            'source_type': data_type.value,
-            'formula': formula,
-            'min_threshold': min_threshold,
-            'total_pixels': data.size,
-            'valid_pixels': int(np.sum(valid_mask)),
-            'nodata_pixels': int(np.sum(~valid_mask)),
-            'zero_values': int(zero_count),
-            'negative_values': int(negative_count),
-            'positive_values': int(positive_count),
-            'thresholded_values': int(np.sum((valid_data > 0) & (valid_data <= min_threshold))),
-            'output_min': float(np.min(converted)),
-            'output_max': float(np.max(converted)),
-            'output_mean': float(np.mean(converted))
-        }
-        
+        Args:
+            input_path: Path to the source raster
+            output_path: Path of the GeoTIFF to create
+            data_type: Type of input data (AMPLITUDE or INTENSITY)
+            band: Band number to convert (1-based)
+            min_threshold: Minimum positive value threshold for log conversion
+            progress_callback: Called with progress in percent
+            is_canceled: Called between blocks; conversion aborts when True
+            
+        Returns:
+            Conversion statistics, with 'canceled' set when aborted
+            
+        Raises:
+            ConversionError: If conversion fails or data type is invalid
+            ExportError: If the raster cannot be read or written
+        """
         self.log(
-            f'Conversion complete: {formula}, '
-            f'Output range: [{conversion_info["output_min"]:.2f}, {conversion_info["output_max"]:.2f}] dB'
+            f'Converting {data_type.value} band {band} of {input_path} to dB '
+            f'(threshold: {min_threshold})'
+        )
+        
+        info = db_export.convert_raster_to_db(
+            input_path,
+            output_path,
+            data_type.value,
+            band=band,
+            min_threshold=min_threshold,
+            progress_callback=progress_callback,
+            is_canceled=is_canceled
+        )
+        
+        if info.get('canceled'):
+            self.log('Conversion canceled by user', Qgis.Warning)
+            return info
+        
+        self._log_conversion_info(info)
+        self.log(f'Exported dB raster to {output_path}', Qgis.Success)
+        
+        return info
+    
+    def _log_conversion_info(self, conversion_info: dict):
+        """Log conversion statistics and data quality warnings
+        
+        Args:
+            conversion_info: Statistics returned by the conversion
+        """
+        self.log(
+            f'Conversion complete: {conversion_info["formula"]}, '
+            f'Output range: [{conversion_info["output_min"]:.2f}, '
+            f'{conversion_info["output_max"]:.2f}] dB'
         )
         
         if conversion_info['thresholded_values'] > 0:
             self.log(
-                f'Warning: {conversion_info["thresholded_values"]} values were below threshold '
-                f'and set to {min_threshold}',
+                f'Warning: {conversion_info["thresholded_values"]} values were at or below '
+                f'the threshold {conversion_info["min_threshold"]} and were clamped to it',
                 Qgis.Warning
             )
         
-        if negative_count > 0:
+        if conversion_info['negative_values'] > 0:
             self.log(
-                f'Warning: {negative_count} negative values were found and thresholded. '
-                f'Check if input data type is correct.',
+                f'Warning: {conversion_info["negative_values"]} negative values were found '
+                f'and thresholded. Check if input data type is correct.',
                 Qgis.Warning
             )
-        
-        return output, conversion_info

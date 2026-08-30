@@ -39,12 +39,13 @@ QGIS plugin for preprocessing SAR (Synthetic Aperture Radar) raster imagery and 
   - Resampling
   - Resolution adjustment
 
-- 🚧 **Export and Visualization**
-  - GeoTIFF export with compression
-  - Automatic layer styling
-  - Preview generation (PNG/JPEG)
-  - Statistics calculation
-  - Metadata preservation
+- ✅ **Export and Visualization**
+  - GeoTIFF export with LZW compression and tiling
+  - Block-wise processing in a background task (cancellable, with progress)
+  - Georeference, CRS and NoData preservation
+  - Automatic grayscale styling with 2–98% cumulative cut
+  - Conversion statistics in the log
+  - 🚧 Preview generation (PNG/JPEG)
 
 ### AI Integration (Planned)
 
@@ -181,8 +182,10 @@ The plugin will support API key configuration via:
 sar_gpt_analyzer/
 ├── core/              # Core GIS processing
 │   ├── raster_validator.py    # Input validation
-│   ├── sar_processor.py        # dB conversion
-│   ├── statistics.py           # Statistical analysis
+│   ├── sar_processor.py        # dB conversion (QGIS-aware facade)
+│   ├── db_export.py            # Block-wise conversion and GeoTIFF export
+│   ├── db_task.py              # Background QgsTask
+│   ├── styling.py              # Layer styling for dB rasters
 │   ├── preview_generator.py    # Preview creation
 │   └── exceptions.py           # Custom exceptions
 ├── gui/               # User interface
@@ -234,6 +237,10 @@ python -m pytest tests/
 python -m pytest --cov=sar_gpt_analyzer tests/
 ```
 
+`tests/test_db_export.py` covers the conversion and export logic and needs only
+GDAL and NumPy, so it runs outside of QGIS. Tests that touch PyQGIS require a
+QGIS Python environment.
+
 ### Code Style
 
 - Follow PEP 8
@@ -254,7 +261,7 @@ python -m pytest --cov=sar_gpt_analyzer tests/
 - [x] Raster validation
 - [x] dB conversion (amplitude/intensity)
 - [x] Basic GUI
-- [ ] GeoTIFF export
+- [x] GeoTIFF export
 - [ ] Preview generation
 - [ ] Basic documentation
 
