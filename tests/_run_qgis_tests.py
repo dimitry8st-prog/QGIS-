@@ -140,6 +140,17 @@ try:
         from sar_gpt_analyzer import classFactory
 
         record("classFactory export", callable(classFactory), "classFactory() is exported")
+        from unittest.mock import Mock
+        iface = Mock()
+        iface.mainWindow.return_value = None
+        instance = classFactory(iface)
+        instance.initGui()
+        provider_id = instance.processing_provider.id()
+        registry = QgsApplication.processingRegistry()
+        loaded = registry.providerById(provider_id) is not None
+        instance.unload()
+        record("Plugin lifecycle", loaded and registry.providerById(provider_id) is None, provider_id)
+        del instance, iface
     except Exception as e:
         record("classFactory export", False, str(e))
 
@@ -450,6 +461,9 @@ try:
 
 except Exception:
     record("Harness crash", False, traceback.format_exc())
+finally:
+    # Release the GDAL-backed layer before QgsApplication tears down providers.
+    layer = None
 
 passed = sum(1 for r in results if r["ok"])
 failed = sum(1 for r in results if not r["ok"])
