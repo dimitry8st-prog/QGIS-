@@ -3,7 +3,7 @@
 Main plugin class for SAR GPT Analyzer
 """
 import os
-from qgis.PyQt.QtCore import QTranslator, QCoreApplication
+from qgis.PyQt.QtCore import QTranslator, QCoreApplication, QLocale
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 from qgis.core import QgsApplication
@@ -27,7 +27,7 @@ class SarGptAnalyzerPlugin:
         locale_path = os.path.join(
             self.plugin_dir,
             'i18n',
-            f'SarGptAnalyzer_{QCoreApplication.locale().name()}.qm'
+            f'SarGptAnalyzer_{QLocale().name()}.qm'
         )
         
         if os.path.exists(locale_path):
